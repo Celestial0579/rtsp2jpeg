@@ -1,0 +1,8 @@
+# Werkzeuge fuer Tests und Linter, nur als Bereiche. Daraus entsteht
+# requirements-dev.txt mit festen Versionen und Pruefsummen:
+#   pip-compile --allow-unsafe --generate-hashes --no-emit-index-url \
+#     --output-file=requirements-dev.txt --strip-extras requirements-dev.in
+# Dependabot aktualisiert beide Dateien gemeinsam.
+pytest>=9.2.0
+PyYAML>=6.0,<7
+ruff>=0.17.5

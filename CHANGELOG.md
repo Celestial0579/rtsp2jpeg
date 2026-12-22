@@ -13,6 +13,9 @@
 - Bei `https://` und `rtsps://` als Quelle weist der Dienst beim Start darauf
   hin, dass ffmpeg das Zertifikat der Kamera nicht prüft, und nennt den Weg,
   die Prüfung bei `https://` über `input_args` einzuschalten.
+- Die Werkzeuge für Tests und Linter (`requirements-dev.txt`) sind auf feste
+  Versionen mit Prüfsummen festgelegt und werden mit `--require-hashes`
+  installiert. Die Bereiche stehen in `requirements-dev.in`.
 
 ### Behoben
 

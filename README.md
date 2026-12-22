@@ -293,7 +293,7 @@ Verbindungen annimmt.
 ## Entwicklung
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+python -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt
 .venv/bin/python -m pytest        # Unittests, brauchen kein ffmpeg
 .venv/bin/ruff check rtsp2jpeg tests
 ```
