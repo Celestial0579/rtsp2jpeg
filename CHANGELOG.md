@@ -16,6 +16,9 @@
 
 ### Behoben
 
+- README: Montags wird nur `:latest` neu gebaut, nicht die Versions-Tags. Das
+  README las sich, als würden alle Abbilder aktuell gehalten. Das
+  Internet-Beispiel nennt jetzt, dass der Tag bei jeder Version anzuheben ist.
 - Kam eine Anfrage genau in dem Moment, in dem der Leerlauf ffmpeg beendet,
   galt das Ende als Ausfall: Anfragen bekamen sofort 503, und der nächste
   Start wartete die Pause nach einem Fehler ab. Jetzt startet ffmpeg sofort

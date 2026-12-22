@@ -155,6 +155,12 @@ Dabei gilt:
 - **`allow_from` schließt alle anderen aus.** Im Beispiel darf nur Caddy
   verbinden; im LAN genügt die Adresse der STARFACE. Andere Verbindungen
   schließt der Dienst, bevor er etwas liest.
+- **Feste Version, selbst aktuell halten.** Das Beispiel nutzt einen
+  Versions-Tag (`:0.2.4`). Der wird nicht neu gebaut, auch nicht, wenn Python
+  oder ffmpeg eine Lücke schließen. Bei jeder neuen Version den Tag in
+  `docker-compose.yml` anheben und `docker compose pull && docker compose up -d`
+  ausführen. Wer stattdessen `:latest` nutzt, bekommt den wöchentlichen
+  Neubau, muss aber ebenso regelmäßig `pull` ausführen.
 - **Kein Zugriffsprotokoll mit Abfrageteil.** Das Token steht in der URL.
   Das Caddy-Beispiel schreibt deshalb kein Zugriffsprotokoll; jeder andere
   vorgelagerte Proxy muss die URL ebenso behandeln.
@@ -306,8 +312,10 @@ scripts/integrationstest.sh
 
 Dasselbe läuft als GitHub-CI. Auf `main` veröffentlicht sie das Abbild als
 `ghcr.io/celestial0579/rtsp2jpeg:latest`, ein Release-Tag `v1.2.3` zusätzlich
-als `:1.2.3`; Pull Requests bauen es nur. Montags wird das Abbild neu gebaut,
-damit Basisabbild und ffmpeg aktuell bleiben.
+als `:1.2.3`; Pull Requests bauen es nur. Montags wird `:latest` neu gebaut,
+damit Basisabbild und ffmpeg aktuell bleiben. Versions-Tags wie `:0.2.4`
+werden nie neu gebaut: Wer eine feste Version nutzt, bekommt Korrekturen an
+Python und ffmpeg erst mit der nächsten Version.
 
 ## Was ungetestet ist
 

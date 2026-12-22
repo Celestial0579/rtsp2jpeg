@@ -9,6 +9,8 @@ on:
   workflow_dispatch:
   # Woechentlicher Neubau, damit ffmpeg aus Alpine aktuell bleibt. Das
   # Basisabbild ist per Digest festgelegt und kommt ueber Dependabot.
+  # Der Neubau laeuft auf main und erneuert nur :latest; Versions-Tags
+  # (:0.2.4) bleiben, wie sie beim Release gebaut wurden.
   schedule:
     - cron: "17 4 * * 1"
 
