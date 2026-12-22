@@ -140,6 +140,10 @@ class Grabber:
         # ffmpeg ist ohne frisches Bild ausgestiegen: Anfragen warten dann
         # nicht bis ``timeout``, sondern bekommen sofort ihre Absage.
         self._ausfall = False
+        # Der Leerlauf-Waechter hat ffmpeg beendet. Kommt genau dann eine
+        # Anfrage (touch), ist ``_wanted`` schon wieder gesetzt -- das Ende
+        # war trotzdem gewollt und darf nicht als Ausfall zaehlen.
+        self._leerlauf_ende = False
 
     # -- Steuerung ---------------------------------------------------------
 
@@ -238,6 +242,7 @@ class Grabber:
                     self._cond.wait(1.0)
                 if self._stopping:
                     return
+                self._leerlauf_ende = False
 
             started = time.monotonic()
             try:
@@ -251,8 +256,10 @@ class Grabber:
                 self._running = False
                 if self._stopping:
                     return
-                if not self._wanted:
-                    # Regulaer wegen Leerlauf beendet -- kein Fehlerfall.
+                if self._leerlauf_ende or not self._wanted:
+                    # Regulaer wegen Leerlauf beendet -- kein Fehlerfall. Kam
+                    # in diesem Moment eine Anfrage, startet ffmpeg sofort neu.
+                    self._leerlauf_ende = False
                     backoff = _BACKOFF_START
                     continue
                 self._restarts += 1
@@ -384,6 +391,7 @@ class Grabber:
                     self._cond.wait(min(timeout - idle, 5.0))
                     continue
                 self._wanted = False
+                self._leerlauf_ende = True
             log.info("Kamera %s: %.0fs ohne Abruf, stoppe ffmpeg",
                      self.camera.name, timeout)
             self._terminate_process()

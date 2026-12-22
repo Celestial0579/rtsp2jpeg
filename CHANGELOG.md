@@ -1,5 +1,14 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### Behoben
+
+- Kam eine Anfrage genau in dem Moment, in dem der Leerlauf ffmpeg beendet,
+  galt das Ende als Ausfall: Anfragen bekamen sofort 503, und der nächste
+  Start wartete die Pause nach einem Fehler ab. Jetzt startet ffmpeg sofort
+  neu, und die Anfrage wartet auf das nächste Bild.
+
 ## 0.2.4
 
 ### Sicherheit

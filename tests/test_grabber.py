@@ -287,6 +287,33 @@ class TestGrabber:
         finally:
             grabber.stop()
 
+    def test_anfrage_genau_beim_leerlauf_ende_ist_kein_ausfall(self, fake_ffmpeg):
+        """Klingelt es, waehrend der Leerlauf ffmpeg gerade beendet, wartet
+        die Anfrage auf den Neustart, statt sofort abgewiesen zu werden."""
+        grabber = Grabber(camera(idle_timeout=1.0), ffmpeg=fake_ffmpeg)
+        beenden = grabber._terminate_process
+        dazwischen = []
+
+        def beenden_mit_anfrage() -> None:
+            # Nur der Leerlauf-Waechter: er hat _wanted gerade zurueckgesetzt.
+            if not dazwischen and not grabber._wanted and not grabber._stopping:
+                dazwischen.append(True)
+                grabber.touch()
+            beenden()
+
+        grabber._terminate_process = beenden_mit_anfrage
+        try:
+            grabber.get_frame()
+            deadline = time.monotonic() + 6.0
+            while not dazwischen and time.monotonic() < deadline:
+                time.sleep(0.05)
+            assert dazwischen, "Leerlauf-Ende nicht erreicht"
+            time.sleep(0.6)  # das letzte Bild vor dem Leerlauf-Ende ist dann zu alt
+            assert is_jpeg(grabber.get_frame(max_age=0.5, timeout=5.0).data)
+            assert grabber.restarts == 0
+        finally:
+            grabber.stop()
+
     def test_stop_beendet_den_ffmpeg_prozess(self, fake_ffmpeg):
         grabber = Grabber(camera(), ffmpeg=fake_ffmpeg)
         grabber.get_frame()
