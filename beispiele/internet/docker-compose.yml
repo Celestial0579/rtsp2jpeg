@@ -2,7 +2,7 @@
 # Cloud liegt: die Anlage holt das Bild selbst ab und muss dafuer an den
 # Dienst herankommen.
 #
-#   1. Caddyfile anpassen (Name und E-Mail-Adresse)
+#   1. Caddyfile anpassen (Name an beiden Stellen, E-Mail-Adresse)
 #   2. .env anlegen:  RTSP2JPEG_TOKEN=$(openssl rand -hex 24)
 #   3. docker compose up -d
 #

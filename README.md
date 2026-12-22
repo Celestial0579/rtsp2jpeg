@@ -133,7 +133,7 @@ Let's-Encrypt-Zertifikat, und rtsp2jpeg selbst bekommt gar keinen offenen Port.
 
 ```bash
 cd beispiele/internet
-$EDITOR Caddyfile                                # Name und E-Mail eintragen
+$EDITOR Caddyfile                                # Name (2x) und E-Mail eintragen
 echo "RTSP2JPEG_TOKEN=$(openssl rand -hex 24)" > .env
 docker compose up -d
 ```
@@ -143,7 +143,10 @@ Dabei gilt:
 - **Nur `/cam/*` wird nach außen gereicht.** Der Dienst selbst kennt
   ohnehin nichts anderes; Caddy grenzt zusätzlich ab.
 - **Immer HTTPS.** Ohne TLS steht das Token bei jedem Abruf im Klartext im
-  Netz.
+  Netz. Caddy leitet `http://` deshalb nicht um, sondern antwortet mit 403:
+  Eine versehentlich eingetragene http-URL fällt so sofort auf, statt still
+  zu funktionieren. Wurde das Token schon einmal über `http://` abgerufen,
+  ein neues erzeugen und das alte ersetzen.
 - **`trust_proxy` nennt die Adresse des Proxys**, nicht bloß `true`.
   `X-Forwarded-For` zählt nur bei Verbindungen von dort, und zwar der letzte
   Eintrag — den hängt der eigene Proxy an. Wer am Proxy vorbei direkt kommt,

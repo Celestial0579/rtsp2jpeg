@@ -2,6 +2,15 @@
 
 ## Unveröffentlicht
 
+### Sicherheit
+
+- Das Internet-Beispiel leitet `http://` nicht mehr auf `https://` um,
+  sondern antwortet mit 403. Eine versehentlich eingetragene http-URL
+  funktionierte bisher still, und das Token ging bei jedem Abruf im
+  Klartext durchs Netz. Wer das Beispiel nutzt: den neuen Block
+  `http://…` übernehmen. Wurde das Token schon über `http://` abgerufen,
+  ein neues erzeugen.
+
 ### Behoben
 
 - Kam eine Anfrage genau in dem Moment, in dem der Leerlauf ffmpeg beendet,
