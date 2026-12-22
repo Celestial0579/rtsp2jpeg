@@ -10,6 +10,9 @@
   Klartext durchs Netz. Wer das Beispiel nutzt: den neuen Block
   `http://…` übernehmen. Wurde das Token schon über `http://` abgerufen,
   ein neues erzeugen.
+- Bei `https://` und `rtsps://` als Quelle weist der Dienst beim Start darauf
+  hin, dass ffmpeg das Zertifikat der Kamera nicht prüft, und nennt den Weg,
+  die Prüfung bei `https://` über `input_args` einzuschalten.
 
 ### Behoben
 

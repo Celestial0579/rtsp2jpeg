@@ -630,6 +630,18 @@ def warn_ueber_die_absicherung(config: Config) -> list[str]:
             "der den Port erreicht, sieht das Kamerabild. Aus dem Internet "
             "darf er so nicht erreichbar sein."
         )
+    for camera in config.cameras.values():
+        # ffmpeg prueft das Zertifikat einer TLS-Quelle von sich aus nicht.
+        if camera.url.startswith(("https://", "rtsps://")) \
+                and "-tls_verify" not in camera.input_args:
+            hinweise.append(
+                f"Kamera {camera.name!r}: ffmpeg prueft das TLS-Zertifikat der "
+                "Kamera nicht. Wer den Weg zur Kamera mitlesen kann, bekommt "
+                "die Zugangsdaten und kann ein falsches Bild einspielen. Die "
+                "Kamera nur ueber ein vertrautes Netz anbinden; bei https:// "
+                "schaltet input_args die Pruefung ein: "
+                "-tls_verify 1 -ca_file <CA-Datei>."
+            )
     return hinweise
 
 

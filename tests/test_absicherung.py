@@ -121,6 +121,26 @@ class TestStartwarnungen:
     def test_langes_token_ist_in_ordnung(self):
         assert warn_ueber_die_absicherung(self.baue(token="a" * 48)) == []
 
+    def test_tls_quelle_ohne_zertifikatspruefung_wird_gewarnt(self):
+        config = Config(
+            server=ServerConfig(token="a" * 48),
+            cameras={
+                "tuer": CameraConfig(name="tuer", url="rtsps://h/s"),
+                "hof": CameraConfig(name="hof", url="https://h/bild.jpg"),
+                "lan": CameraConfig(name="lan", url="rtsp://h/s"),
+            },
+        )
+        hinweise = warn_ueber_die_absicherung(config)
+        assert len(hinweise) == 2
+        assert any("'tuer'" in h and "TLS-Zertifikat" in h for h in hinweise)
+        assert any("'hof'" in h and "TLS-Zertifikat" in h for h in hinweise)
+
+    def test_tls_quelle_mit_zertifikatspruefung_ohne_hinweis(self):
+        camera = CameraConfig(name="hof", url="https://h/bild.jpg",
+                              input_args=["-tls_verify", "1", "-ca_file", "/ca.pem"])
+        config = Config(server=ServerConfig(token="a" * 48), cameras={"hof": camera})
+        assert warn_ueber_die_absicherung(config) == []
+
     def test_basic_auth_gilt_als_schutz(self):
         hinweise = warn_ueber_die_absicherung(self.baue(basic_auth="u:p"))
         assert not any("Kein Zugangsschutz" in h for h in hinweise)

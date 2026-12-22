@@ -229,6 +229,14 @@ Start.
 Passwörter gehören nicht in die Datei — `${VARIABLE}` wird aus der Umgebung
 ersetzt, `${VARIABLE:-vorgabe}` mit Rückfallwert.
 
+Bei `https://` und `rtsps://` als Quelle verschlüsselt ffmpeg zwar, prüft
+das Zertifikat der Kamera aber von sich aus nicht. Wer den Weg zur Kamera
+mitlesen kann, bekommt so die Zugangsdaten und kann ein falsches Bild
+einspielen; der Dienst weist beim Start darauf hin. Die Kamera deshalb nur
+über ein vertrautes Netz anbinden. Bei `https://` schaltet
+`input_args: ["-tls_verify", "1", "-ca_file", "/pfad/ca.pem"]` die Prüfung
+ein (die CA-Datei muss im Container liegen).
+
 ### `idle_timeout` bei einer Türklingel auf 0 setzen
 
 Gemessen im Integrationstest dieses Projekts:
