@@ -155,18 +155,22 @@ Dabei gilt:
 - **`allow_from` schließt alle anderen aus.** Im Beispiel darf nur Caddy
   verbinden; im LAN genügt die Adresse der STARFACE. Andere Verbindungen
   schließt der Dienst, bevor er etwas liest.
-- **Feste Version, selbst aktuell halten.** Das Beispiel nutzt einen
-  Versions-Tag (`:0.2.4`). Der wird nicht neu gebaut, auch nicht, wenn Python
-  oder ffmpeg eine Lücke schließen. Bei jeder neuen Version den Tag in
-  `docker-compose.yml` anheben und `docker compose pull && docker compose up -d`
-  ausführen. Wer stattdessen `:latest` nutzt, bekommt den wöchentlichen
-  Neubau, muss aber ebenso regelmäßig `pull` ausführen.
+- **Regelmäßig neu laden.** Das Beispiel nutzt `:0.2`, immer die neueste
+  Version 0.2.x. Montags wird das Abbild neu gebaut, damit Korrekturen an
+  Python und ffmpeg ankommen. Auf dem eigenen Server gelten sie erst nach
+  `docker compose pull && docker compose up -d`, am besten jede Woche. Eine
+  feste Version wie `:0.2.4` wird nur neu gebaut, solange sie die neueste ist.
 - **Kein Zugriffsprotokoll mit Abfrageteil.** Das Token steht in der URL.
   Das Caddy-Beispiel schreibt deshalb kein Zugriffsprotokoll; jeder andere
   vorgelagerte Proxy muss die URL ebenso behandeln.
 - Nach einem Fehlversuch ist die Gegenstelle für eine kurze Frist gesperrt
   (ansteigend bis zwei Sekunden): Versuche in dieser Zeit prüft der Dienst
   nicht, sondern weist sie sofort ab, auch wenn sie gleichzeitig eintreffen.
+  Ausnahme: Kam von derselben Adresse in den letzten 15 Minuten ein richtiges
+  Token, gilt dieses auch während der Sperre. So kann niemand hinter derselben
+  öffentlichen Adresse die Anlage aussperren. Für Basic-Auth gilt das nicht.
+  Nach längerer Ruhe wirkt die Sperre auch auf die Anlage, höchstens zwei
+  Sekunden je Fehlversuch.
 - **Protokoll begrenzt.** Zu abgewiesenen Anfragen und zu Anfragen, für die
   die Kamera kein aktuelles Bild hat, schreibt der Dienst höchstens 20 Zeilen
   am Stück, danach eine je 5 s; den Rest meldet er als Summe, auch wenn danach
@@ -312,10 +316,9 @@ scripts/integrationstest.sh
 
 Dasselbe läuft als GitHub-CI. Auf `main` veröffentlicht sie das Abbild als
 `ghcr.io/celestial0579/rtsp2jpeg:latest`, ein Release-Tag `v1.2.3` zusätzlich
-als `:1.2.3`; Pull Requests bauen es nur. Montags wird `:latest` neu gebaut,
-damit Basisabbild und ffmpeg aktuell bleiben. Versions-Tags wie `:0.2.4`
-werden nie neu gebaut: Wer eine feste Version nutzt, bekommt Korrekturen an
-Python und ffmpeg erst mit der nächsten Version.
+als `:1.2.3` und `:1.2`; Pull Requests bauen es nur. Montags werden `:latest`
+und das letzte Release neu gebaut, damit Basisabbild und ffmpeg aktuell
+bleiben. Ältere Versionen werden nicht neu gebaut.
 
 ## Was ungetestet ist
 

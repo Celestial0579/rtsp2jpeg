@@ -46,10 +46,10 @@ services:
         max-file: "3"
 
   rtsp2jpeg:
-    # Versions-Tags werden nicht neu gebaut, auch nicht fuer Korrekturen an
-    # Python oder ffmpeg. Bei jeder neuen Version hier anheben, dann
-    # "docker compose pull && docker compose up -d".
-    image: ghcr.io/celestial0579/rtsp2jpeg:0.2.4
+    # :0.2 ist immer die neueste Version 0.2.x und wird montags neu gebaut
+    # (Korrekturen an Python und ffmpeg). Ankommen tut das erst mit
+    # "docker compose pull && docker compose up -d", am besten jede Woche.
+    image: ghcr.io/celestial0579/rtsp2jpeg:0.2
     restart: unless-stopped
     # Kein "ports"-Eintrag: erreichbar ist der Dienst ausschliesslich ueber
     # Caddy. Damit gibt es keinen ungeschuetzten Weg am TLS vorbei.

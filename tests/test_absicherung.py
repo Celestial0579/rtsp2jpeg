@@ -96,6 +96,21 @@ class TestBremse:
             bremse.note_failure(f"10.0.{i // 256}.{i % 256}")
         assert len(bremse._fehlversuche) <= 101
 
+    def test_vertrauen_nach_richtigem_token_laeuft_ab(self):
+        bremse = Bremse(vertrauen_fuer=0.05)
+        assert bremse.kuerzlich_erfolgreich("1.2.3.4") is False
+        bremse.merke_token("1.2.3.4")
+        assert bremse.kuerzlich_erfolgreich("1.2.3.4") is True
+        assert bremse.kuerzlich_erfolgreich("5.6.7.8") is False
+        time.sleep(0.08)
+        assert bremse.kuerzlich_erfolgreich("1.2.3.4") is False
+
+    def test_gemerkte_tokens_wachsen_nicht_unbegrenzt(self):
+        bremse = Bremse(max_entries=10)
+        for i in range(50):
+            bremse.merke_token(f"10.0.0.{i}")
+        assert len(bremse._erfolge) <= 10
+
 
 class TestStartwarnungen:
     def baue(self, **server_kwargs) -> Config:
@@ -204,9 +219,13 @@ class TestLoginInDerUrl:
         assert "ss/wort" not in caplog.text
 
     def test_nach_einem_fehlversuch_wird_nicht_geprueft(self, fake_ffmpeg):
-        """Auch das richtige Token zaehlt waehrend der Sperre nicht."""
+        """Auch das richtige Token zaehlt waehrend der Sperre nicht.
+
+        Ausnahme nur nach einem kuerzlichen Abruf, hier abgeschaltet; siehe
+        TestTokenWaehrendDerSperre in tests/test_server.py.
+        """
         token = "a" * 32
-        with dienst(fake_ffmpeg, token=token) as base:
+        with dienst(fake_ffmpeg, token=token, bremse=Bremse(vertrauen_fuer=-1.0)) as base:
             hole(f"{base}/cam/tuer.jpg?token={token}")   # Bild schon im Speicher
             hole_fehler(f"{base}/cam/tuer.jpg?token=falsch")
             gesperrt, _, rumpf = hole_fehler(f"{base}/cam/tuer.jpg?token={token}")

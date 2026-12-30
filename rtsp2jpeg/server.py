@@ -80,16 +80,24 @@ class Bremse:
     kein Versuch wartet auf einem Verbindungsplatz. Gleichzeitige Versuche
     derselben Gegenstelle: der erste darf pruefen und belegt dabei schon die
     Frist, die uebrigen werden abgewiesen.
+
+    Ausnahme: Hat die Gegenstelle in den letzten ``vertrauen_fuer`` Sekunden
+    ein Bild mit richtigem Token abgerufen, darf der Server ihr Token auch
+    waehrend der Sperre pruefen (``kuerzlich_erfolgreich``). Sonst koennte ein
+    Fremder hinter derselben oeffentlichen Adresse die Anlage aussperren.
     """
 
     def __init__(self, max_delay: float = 2.0, reset_after: float = 900.0,
-                 max_entries: int = 4096) -> None:
+                 max_entries: int = 4096, vertrauen_fuer: float = 900.0) -> None:
         self._max_delay = max_delay
         self._reset_after = reset_after
         self._max_entries = max_entries
         self._lock = threading.Lock()
         # Gegenstelle -> (Fehlversuche, letzter Fehlversuch, gesperrt bis)
         self._fehlversuche: dict[str, tuple[int, float, float]] = {}
+        self._vertrauen_fuer = vertrauen_fuer
+        # Gegenstelle -> letzter Abruf mit richtigem Token
+        self._erfolge: dict[str, float] = {}
 
     def _delay(self, count: int) -> float:
         return min(self._max_delay, 0.1 * (2 ** min(count, 8)))
@@ -140,6 +148,24 @@ class Bremse:
     def note_success(self, client: str) -> None:
         with self._lock:
             self._fehlversuche.pop(client, None)
+
+    def merke_token(self, client: str) -> None:
+        """Das Token dieser Gegenstelle war eben richtig."""
+        with self._lock:
+            self._erfolge[client] = time.monotonic()
+            if len(self._erfolge) > self._max_entries:
+                del self._erfolge[min(self._erfolge.items(), key=lambda kv: kv[1])[0]]
+
+    def kuerzlich_erfolgreich(self, client: str) -> bool:
+        """Kam von dieser Gegenstelle vor kurzem ein richtiges Token?"""
+        with self._lock:
+            zuletzt = self._erfolge.get(client)
+            if zuletzt is None:
+                return False
+            if time.monotonic() - zuletzt > self._vertrauen_fuer:
+                del self._erfolge[client]
+                return False
+            return True
 
 
 class Protokollgrenze:
@@ -345,14 +371,22 @@ class Handler(BaseHTTPRequestHandler):
             kopf = [("WWW-Authenticate", 'Basic realm="rtsp2jpeg"')] \
                 if self.config.server.basic_auth else []
             if not self.bremse.darf_pruefen(client):
-                log.debug("Abgewiesen ohne Pruefung: %s (gesperrt)", client)
-                return self._antwort(HTTPStatus.UNAUTHORIZED, *kopf)
-            if not self._authorized(abfrage):
+                # Nur das Token, nicht der Basic-Login: Ein kurzes Passwort
+                # waere ohne Bremse zu erraten. Die Sperre bleibt bestehen.
+                if not (self.bremse.kuerzlich_erfolgreich(client)
+                        and self._token_stimmt(abfrage)):
+                    log.debug("Abgewiesen: %s (gesperrt)", client)
+                    return self._antwort(HTTPStatus.UNAUTHORIZED, *kopf)
+                self.bremse.merke_token(client)
+            elif not self._authorized(abfrage):
                 versuche = self.bremse.note_failure(client)
                 if self._abgewiesen_protokollieren():
                     log.warning("Abgewiesen: %s (%d. Fehlversuch)", client, versuche)
                 return self._antwort(HTTPStatus.UNAUTHORIZED, *kopf)
-            self.bremse.note_success(client)
+            else:
+                self.bremse.note_success(client)
+                if self._token_stimmt(abfrage):
+                    self.bremse.merke_token(client)
 
         treffer = _BILDPFAD.fullmatch(pfad)
         if treffer is None or treffer.group(1) not in self.pool:
@@ -386,6 +420,20 @@ class Handler(BaseHTTPRequestHandler):
         server = self.config.server
         return bool(server.token or server.basic_auth)
 
+    def _token_stimmt(self, abfrage: str) -> bool:
+        server = self.config.server
+        if not server.token:
+            return False
+        try:
+            werte = parse_qs(abfrage, keep_blank_values=True,
+                             max_num_fields=_MAX_PARAMETER)
+        except ValueError:
+            return False
+        tokens = werte.get("token", [])
+        return len(tokens) == 1 and hmac.compare_digest(
+            tokens[0].encode("utf-8"), server.token.encode("utf-8")
+        )
+
     def _authorized(self, abfrage: str) -> bool:
         """Prueft den Zugang -- genau ein Versuch je Weg und Anfrage.
 
@@ -395,17 +443,8 @@ class Handler(BaseHTTPRequestHandler):
         """
         server = self.config.server
 
-        if server.token:
-            try:
-                werte = parse_qs(abfrage, keep_blank_values=True,
-                                 max_num_fields=_MAX_PARAMETER)
-            except ValueError:
-                return False
-            tokens = werte.get("token", [])
-            if len(tokens) == 1 and hmac.compare_digest(
-                tokens[0].encode("utf-8"), server.token.encode("utf-8")
-            ):
-                return True
+        if self._token_stimmt(abfrage):
+            return True
 
         if server.basic_auth:
             koepfe = self.headers.get_all("Authorization") or []

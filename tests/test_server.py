@@ -5,6 +5,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from base64 import b64encode
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
@@ -12,7 +13,7 @@ import pytest
 
 from rtsp2jpeg.config import CameraConfig, Config, ServerConfig, netze
 from rtsp2jpeg.grabber import GrabberPool
-from rtsp2jpeg.server import make_server
+from rtsp2jpeg.server import Bremse, make_server
 
 from .conftest import is_jpeg
 
@@ -220,6 +221,44 @@ class TestNurEinWeg:
             status, _, body = hole_fehler(f"{base}/cam/garten.jpg")
         assert status == 404
         assert body == b""
+
+
+class TestTokenWaehrendDerSperre:
+    """Falsche Tokens derselben Adresse sperren die Anlage nicht aus."""
+
+    TOKEN = "a" * 48
+
+    def test_richtiges_token_gilt_nach_kuerzlichem_abruf(self, fake_ffmpeg):
+        bremse = Bremse(max_delay=30.0)
+        with dienst(fake_ffmpeg, token=self.TOKEN, bremse=bremse) as base:
+            bild = f"{base}/cam/tuer.jpg?token="
+            assert hole(bild + self.TOKEN)[0] == 200
+            for _ in range(9):
+                bremse.note_failure("127.0.0.1")
+            assert hole(bild + self.TOKEN)[0] == 200
+            assert hole_fehler(bild + "falsch")[0] == 401
+            # Die Sperre selbst besteht weiter
+            assert bremse.darf_pruefen("127.0.0.1") is False
+
+    def test_ohne_frueheren_abruf_bleibt_die_sperre(self, fake_ffmpeg):
+        bremse = Bremse(max_delay=30.0)
+        with dienst(fake_ffmpeg, token=self.TOKEN, bremse=bremse) as base:
+            for _ in range(9):
+                bremse.note_failure("127.0.0.1")
+            assert hole_fehler(f"{base}/cam/tuer.jpg?token={self.TOKEN}")[0] == 401
+
+    def test_basic_login_bleibt_waehrend_der_sperre_zu(self, fake_ffmpeg):
+        """Ein kurzes Passwort waere ohne Bremse zu erraten."""
+        bremse = Bremse(max_delay=30.0)
+        kopf = {"Authorization": "Basic " + b64encode(b"tuer:test-passwort").decode()}
+        with dienst(fake_ffmpeg, token=self.TOKEN, basic_auth="tuer:test-passwort",
+                    bremse=bremse) as base:
+            assert hole(f"{base}/cam/tuer.jpg", headers=kopf)[0] == 200
+            assert bremse.kuerzlich_erfolgreich("127.0.0.1") is False
+            assert hole(f"{base}/cam/tuer.jpg?token={self.TOKEN}")[0] == 200
+            for _ in range(9):
+                bremse.note_failure("127.0.0.1")
+            assert hole_fehler(f"{base}/cam/tuer.jpg", headers=kopf)[0] == 401
 
 
 class TestMethodenUndRumpf:

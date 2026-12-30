@@ -19,9 +19,13 @@
 
 ### Behoben
 
-- README: Montags wird nur `:latest` neu gebaut, nicht die Versions-Tags. Das
-  README las sich, als würden alle Abbilder aktuell gehalten. Das
-  Internet-Beispiel nennt jetzt, dass der Tag bei jeder Version anzuheben ist.
+- Montags wird jetzt auch das letzte Release neu gebaut (`:0.2.4` und neu
+  `:0.2`), bisher nur `:latest`. Das README las sich, als würden alle Abbilder
+  aktuell gehalten. Das Internet-Beispiel nutzt `:0.2`; wer es übernommen hat:
+  den Tag in der eigenen `docker-compose.yml` ändern.
+- Ein richtiges Token gilt auch während der Sperre, wenn von derselben Adresse
+  in den letzten 15 Minuten schon eines kam. Bisher konnte jemand hinter
+  derselben öffentlichen Adresse mit falschen Tokens die Anlage aussperren.
 - Kam eine Anfrage genau in dem Moment, in dem der Leerlauf ffmpeg beendet,
   galt das Ende als Ausfall: Anfragen bekamen sofort 503, und der nächste
   Start wartete die Pause nach einem Fehler ab. Jetzt startet ffmpeg sofort
