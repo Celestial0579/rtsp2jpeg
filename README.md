@@ -159,7 +159,7 @@ Dabei gilt:
   Version 0.2.x. Montags wird das Abbild neu gebaut, damit Korrekturen an
   Python und ffmpeg ankommen. Auf dem eigenen Server gelten sie erst nach
   `docker compose pull && docker compose up -d`, am besten jede Woche. Eine
-  feste Version wie `:0.2.4` wird nur neu gebaut, solange sie die neueste ist.
+  feste Version wie `:0.2.5` wird nur neu gebaut, solange sie die neueste ist.
 - **Kein Zugriffsprotokoll mit Abfrageteil.** Das Token steht in der URL.
   Das Caddy-Beispiel schreibt deshalb kein Zugriffsprotokoll; jeder andere
   vorgelagerte Proxy muss die URL ebenso behandeln.

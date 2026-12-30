@@ -1,10 +1,11 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.2.5
 
 ### Sicherheit
 
-- Das Internet-Beispiel leitet `http://` nicht mehr auf `https://` um,
+- Das Internet-Beispiel leitet `http://` nicht mehr auf `https://` um
+  ([GHSA-2566-6ccf-pg98](https://github.com/Celestial0579/rtsp2jpeg/security/advisories/GHSA-2566-6ccf-pg98)),
   sondern antwortet mit 403. Eine versehentlich eingetragene http-URL
   funktionierte bisher still, und das Token ging bei jedem Abruf im
   Klartext durchs Netz. Wer das Beispiel nutzt: den neuen Block
@@ -19,7 +20,7 @@
 
 ### Behoben
 
-- Montags wird jetzt auch das letzte Release neu gebaut (`:0.2.4` und neu
+- Montags wird jetzt auch das letzte Release neu gebaut (`:0.2.5` und neu
   `:0.2`), bisher nur `:latest`. Das README las sich, als würden alle Abbilder
   aktuell gehalten. Das Internet-Beispiel nutzt `:0.2`; wer es übernommen hat:
   den Tag in der eigenen `docker-compose.yml` ändern.
